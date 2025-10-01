@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+  <meta charset="UTF-8">
+  <title>Catalyst Academy Test</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f9; padding: 20px; }
+    h1, h2 { text-align: center; }
+    .box { max-width: 900px; margin: 18px auto; background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .question { margin-bottom: 14px; padding: 10px 8px; border-radius: 6px; background:#fbfbfe; }
+    label { cursor: pointer; display: block; margin: 6px 0; }
+    button { padding: 10px 18px; border: none; border-radius: 8px; background: #0077cc; color: #fff; cursor: pointer; margin:6px; }
+    button:hover { background: #005fa3; }
+    #loginSection, #quizSection, #results { display: none; }
+    .correct { color: green; font-weight: 600; }
+    .wrong { color: red; font-weight: 600; }
+    #results h2 { font-size: 18px; margin-bottom: 8px; }
+    #results p { font-size: 13px; line-height: 1.3; margin:6px 0; }
+    .top-note { font-size:14px; color:#333; margin-bottom:12px; text-align:center; }
+  </style>
+</head>
+<body>
+
+  <h1>Welcome to Catalyst Academy</h1>
+
+  <div class="box" id="welcomeSection" style="text-align:center;">
+    <p class="top-note">Արդեն պատրաստ ե՞ս։ Սեղմիր «Start Test»՝ թեստը սկսելու համար։</p>
+    <button onclick="goToLogin()">Start Test</button>
+  </div>
+
+  <!-- Մուտքի ձև -->
+  <div id="loginSection" class="box">
+    <h2>Լրացրու քո տվյալները</h2>
+    <label>Անուն Ազգանուն:</label>
+    <input type="text" id="fullname" style="width:100%; padding:8px; box-sizing:border-box;"><br><br>
+    <label>Տարիք:</label>
+    <input type="number" id="age" style="width:100%; padding:8px; box-sizing:border-box;"><br><br>
+    <div style="text-align:center;">
+      <button onclick="startQuiz()">Սկսել թեստը</button>
+    </div>
+  </div>
+
+  <!-- Թեստի բաժին -->
+  <div id="quizSection" class="box">
+    <h1>Ծրագրավորման թեստ</h1>
+    <form id="quizForm"></form>
+    <div style="text-align:center; margin-top:12px;">
+      <button type="button" onclick="checkAnswers()">Ամփոփել արդյունքները</button>
+    </div>
+  </div>
+
+  <!-- Արդյունքներ -->
+  <div id="results" class="box"></div>
+
+<script>
+// === Հարցերը ===
+const questions = [
+ {q:"1․ Եթե երեք թվերի միջին թվաբանականը 18 է, իսկ դրանց գումարը՝ 54, ապա այդ թվերից մեկի արժեքը եթե ավելացնենք 6-ով, նոր միջինը որքան կլինի?",
+  options:["ա) 18","բ) 20","գ) 21","դ) 24"], correct:1},
+ {q:"2․ Ինչու՞ ենք կոդը բաժանում ֆունկցիաների։",
+  options:["ա) Որպեսզի այն չաշխատի միշտ","բ) Որպեսզի ավելի հեշտ լինի կառավարելը և վերաօգտագործելը","գ) Որպեսզի այն չերևա ուրիշներին","դ) Որպեսզի կոդը չմոռանանք"], correct:1},
+ {q:"3․ Ինչո՞վ է տարբերվում «if» հրամանը «while»-ից։",
+  options:["ա) Մեկ անգամ է ստուգում պայմանը","բ) Անընդհատ կրկնում է","գ) Ոչ մի տարբերություն չկա","դ) Երկուսն էլ նկարելու հրամաններ են"], correct:0},
+ {q:"4․ Ի՞նչ է փոփոխականը (variable)։",
+  options:["ա) Համակարգչի գաղտնաբառ","բ) Սարք, որով կարելի է գեներացնել էլեկտրականություն","գ) Տարր, որը պահպանում է տվյալներ","դ) Պատահական կոդերի հավաքածու"], correct:2},
+ {q:"5․ Ինչ է տեղի ունենում, եթե «when green flag clicked» բլոկից հետո տեղադրենք «forever» ցիկլի մեջ «move 10 steps» հրամանը?",
+  options:["ա) Սպրայթը կշարժվի 10 քայլ ու կանգնի","բ) Սպրայթը կշարժվի 10 քայլ և կկրկնի ընդամենը 10 անգամ","գ) Սպրայթը անվերջ շարժվելու է առաջ","դ) Սպրայթը կջնջվի"], correct:2},
+ {q:"6․ Scratch-ում «broadcast message» հրամանը ինչի համար է?",
+  options:["ա) Նոր սպրայթ ստեղծելու համար","բ) Ծրագիրը դադարեցնելու համար","գ) Մյուս սպրայթերին ազդանշան ուղարկելու համար","դ) Ստացված հաղորդագրությունները խմբագրելու համար"], correct:2},
+ {q:"7․ Որ հրամանով կարելի է Kturtle-ում գծել քառակուսի կողմը 100 միավորով?",
+  options:["ա) repeat 4 { forward 100; turn 90 }","բ) for 4 { move 100; rotate 90 }","գ) repeat 100 { forward 4; turn 90 }","դ) loop 4 { step 100; angle 90 }"], correct:0},
+ {q:"8․ Kturtle-ում «reset» հրամանը ինչ է անում?",
+  options:["ա) Ջնջում է բոլոր փոփոխականները","բ) Վերադարձնում է կրիային սկզբնական դիրք","գ) Դադարեցնում է ծրագիրը","դ) Փոխում է ներկի գույնը"], correct:1},
+ {q:"9․ Ինչ հրամանով Kturtle-ում կարելի է փոփոխական ստեղծել և նրան նշանակել արժեք 25?",
+  options:["ա) var = 25","բ) $x = 25","գ) set(x,25)","դ) define x = 25"], correct:1},
+ {q:"10․ Որ արտահայտությունն է ճիշտ Python-ում ցուցակ ստեղծելու համար?",
+  options:["ա) list = (1, 2, 3)","բ) list = [1, 2, 3]","գ) list = {1, 2, 3}","դ) list = <1, 2, 3>"], correct:1},
+ {q:"11․ Ո՞րն է ճիշտ Python կոդը՝ 1-ից 10 թվերը տպելու համար:",
+  options:["ա) for i in 10: print(i)","բ) for i in range(1, 11): print(i)","գ) for i = 1 to 10: print(i)","դ) repeat 10 { print(i) }"], correct:1},
+ {q:"12․ Ո՞ր թեգն է օգտագործվում հղում ստեղծելու համար:",
+  options:["ա) &lt;link&gt;","բ) &lt;a&gt;","գ) &lt;href&gt;","դ) &lt;url&gt;"], correct:1},
+ {q:"13․ Ի՞նչ է նշանակում &lt;h1&gt; թեգը:",
+  options:["ա) Հղում","բ) Ամենամեծ վերնագիր","գ) Պարբերություն","դ) Նկար"], correct:1},
+ {q:"14․ CSS-ում position: absolute; ինչ է նշանակում?",
+  options:["ա) Էլեմենտը տեղադրվում է ըստ էջի կենտրոնի","բ) Էլեմենտը տեղադրվում է ամենամոտ position: relative պարունակողի նկատմամբ","գ) Էլեմենտը միշտ էջի վերևում է","դ) Էլեմենտը չի երևում"], correct:1},
+ {q:"15․ JavaScript-ում ինչ կտպի console.log(typeof [1,2,3]);",
+  options:["ա) \"array\"","բ) \"list\"","գ) \"object\"","դ) \"number\""], correct:2},
+ {q:"16․ Ինչպես կարելի է ձեռքով դադարեցնել ֆունկցիայի գործարկումը, եթե այն հանդիպում է որոշակի պայման:",
+  options:["ա) continue","բ) stop","գ) break","դ) return"], correct:3},
+ {q:"17․ Arduino-ում որ պիներն են համարվում անալոգային մուտքեր?",
+  options:["ա) D0-D13","բ) A0-A5","գ) P0-P5","դ) GND"], correct:1},
+ {q:"18․ Եթե ուզում ենք Arduino-ում LED-ը միացնել պին 13-ին, որ հրամանն է օգտագործվում setup() ֆունկցիայում?",
+  options:["ա) pinMode(13, INPUT);","բ) pinMode(13, HIGH);","գ) pinMode(13, OUTPUT);","դ) digitalWrite(13, HIGH);"], correct:2},
+ {q:"19․ Որն է արհեստական բանականության (ԱԲ) հիմնական նպատակներից մեկը:",
+  options:["ա) Աշխատանքային տեղերի նվազեցում","բ) Մարդկանց փոխարինում","գ) Ներդրման միջոցով խնդիրների լուծում","դ) Միայն անձնական օգտագործման համար որոշումներ ընդունելը"], correct:2},
+ {q:"20․ Նշեք, թե որ մոդելն է օգտագործվում մեքենայական ուսուցման մեջ՝ կանխատեսելու արդյունքները՝ հիմնված տվյալների վրա:",
+  options:["ա) ակտիվ ներգրավվածություն","բ) Ծրագրավորման լեզուներ","գ) տրամաբանական ալգորիթմներ","դ) նեյրոնային ցանցեր"], correct:3}
+];
+
+// --- Էկրանների կառավարում ---
+function goToLogin(){
+  document.getElementById("welcomeSection").style.display = "none";
+  document.getElementById("loginSection").style.display = "block";
+}
+
+function startQuiz() {
+  const name = document.getElementById("fullname").value.trim();
+  const age = document.getElementById("age").value.trim();
+  if (!name || !age) { alert("Խնդրում ենք լրացնել բոլոր դաշտերը։"); return; }
+
+  document.getElementById("loginSection").style.display = "none";
+  document.getElementById("quizSection").style.display = "block";
+
+  const form = document.getElementById("quizForm");
+  form.innerHTML = ""; // մաքրենք հին հարցերը
+
+  questions.forEach((item, index) => {
+    const div = document.createElement("div");
+    div.className = "question";
+    div.innerHTML = `<h3>${item.q}</h3>` +
+      item.options.map((opt,i)=>
+        `<label><input type="radio" name="q${index}" value="${i}"> ${opt}</label>`
+      ).join("");
+    form.appendChild(div);
+  });
+}
+
+function checkAnswers() {
+  const name = document.getElementById("fullname").value;
+  const age = document.getElementById("age").value;
+  let score = 0, output = "";
+
+  questions.forEach((item, index) => {
+    const answer = document.querySelector(`input[name="q${index}"]:checked`);
+    if (answer) {
+      if (parseInt(answer.value, 10) === item.correct) {
+        score++;
+        output += `<p><strong>${item.q}</strong><br><span class="correct">Ճիշտ ✅</span></p>`;
+      } else {
+        output += `<p><strong>${item.q}</strong><br><span class="wrong">Սխալ ❌</span> Ճիշտ պատասխանն է՝ ${item.options[item.correct]}</p>`;
+      }
+    } else {
+      output += `<p><strong>${item.q}</strong><br><span class="wrong">Չպատասխանեց ❌</span> Ճիշտ պատասխանն է՝ ${item.options[item.correct]}</p>`;
+    }
+  });
+
+  document.getElementById("quizSection").style.display = "none";
+  document.getElementById("results").style.display = "block";
+  document.getElementById("results").innerHTML =
+    `<h2>${name}, ${age} տարեկան</h2>
+     <h2>Արդյունք: ${score} / ${questions.length}</h2>
+     ${output}
+     <div style="text-align:center; margin-top:12px;">
+       <button onclick="downloadPDF()">Ներբեռնել PDF</button>
+     </div>`;
+}
+
+// === PDF ստեղծում (HTML snapshot) ===
+function downloadPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF("p","pt","a4");
+  const name = document.getElementById("fullname").value || "result";
+
+  const results = document.getElementById("results");
+  html2canvas(results, {scale:2}).then(canvas=>{
+    const imgData = canvas.toDataURL("image/png");
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const imgWidth = pageWidth-40;
+    const imgHeight = canvas.height * imgWidth / canvas.width;
+    let position = 20;
+    doc.addImage(imgData, "PNG", 20, position, imgWidth, imgHeight);
+    doc.save(`${name.replace(/\s+/g,'_')}_test_result.pdf`);
+  });
+}
+</script>
+
+</body>
+</html>
